@@ -38,20 +38,65 @@ export function buildSummary(data) {
         .join(' · ')
     : ''
 
-  const inscricoes = Array.isArray(est.inscricoes_estaduais)
-    ? est.inscricoes_estaduais
-        .map((ie) => {
-          const numero = ie?.inscricao_estadual
-          const sigla = get(ie, 'estado.sigla')
-          if (!numero) return null
-          const ativo = ie?.ativo === false ? ' (inativa)' : ''
-          return sigla ? `${numero}/${sigla}${ativo}` : `${numero}${ativo}`
-        })
-        .filter(Boolean)
-    : []
+  const enr = data.enriquecimento ?? {}
+
+  // Inscrições estaduais: prefer the base, fall back to the CNPJá enrichment.
+  const inscricoesSource =
+    (Array.isArray(est.inscricoes_estaduais) && est.inscricoes_estaduais.length
+      ? est.inscricoes_estaduais
+      : enr.inscricoes_estaduais) ?? []
+  const inscricoes = inscricoesSource
+    .map((ie) => {
+      const numero = ie?.inscricao_estadual
+      const sigla = get(ie, 'estado.sigla')
+      if (!numero) return null
+      const ativo = ie?.ativo === false ? ' (inativa)' : ''
+      return sigla ? `${numero}/${sigla}${ativo}` : `${numero}${ativo}`
+    })
+    .filter(Boolean)
 
   const phone = formatPhone(est.ddd1, est.telefone1)
   const phone2 = formatPhone(est.ddd2, est.telefone2)
+
+  // CNAE description completed via IBGE enrichment when the base omits it.
+  const cnaeFinal =
+    cnae ||
+    (enr.cnae_descricao
+      ? [enr.cnae_descricao.codigo, enr.cnae_descricao.descricao]
+          .filter(Boolean)
+          .join(' · ')
+      : '')
+
+  // Address gaps filled by ViaCEP when available.
+  const via = enr.endereco_viacep
+  const endereco =
+    enderecoParts.join(', ') ||
+    (via
+      ? [via.logradouro, via.complemento, via.bairro].filter(Boolean).join(', ')
+      : '')
+  const cidadeUf =
+    [cidade, uf].filter(Boolean).join(' / ') ||
+    (via ? [via.cidade, via.uf].filter(Boolean).join(' / ') : '')
+
+  // Simples Nacional / MEI: prefer CNPJá enrichment, fall back to base `simples`.
+  const simplesNacional = formatRegime(
+    enr.simples_nacional?.optante ?? boolFromSimNao(get(data, 'simples.simples')),
+    enr.simples_nacional?.desde,
+  )
+  const mei = formatRegime(
+    enr.mei?.optante ?? boolFromSimNao(get(data, 'simples.mei')),
+    enr.mei?.desde,
+  )
+
+  const suframa = Array.isArray(enr.suframa)
+    ? enr.suframa
+        .map((s) =>
+          [s.numero, s.aprovado === false ? '(não aprovado)' : '']
+            .filter(Boolean)
+            .join(' '),
+        )
+        .filter(Boolean)
+    : []
 
   return {
     razaoSocial: data.razao_social ?? '',
@@ -64,10 +109,10 @@ export function buildSummary(data) {
     porte: get(data, 'porte.descricao') ?? '',
     naturezaJuridica: get(data, 'natureza_juridica.descricao') ?? '',
     capitalSocial: data.capital_social ? formatCurrency(data.capital_social) : '',
-    endereco: enderecoParts.join(', '),
-    cep: formatCep(est.cep),
-    cidadeUf: [cidade, uf].filter(Boolean).join(' / '),
-    cnae,
+    endereco,
+    cep: formatCep(est.cep ?? via?.cep),
+    cidadeUf,
+    cnae: cnaeFinal,
     atividadesSecundarias: Array.isArray(est.atividades_secundarias)
       ? est.atividades_secundarias
           .map((a) => [a.subclasse, a.descricao].filter(Boolean).join(' · '))
@@ -76,7 +121,28 @@ export function buildSummary(data) {
     telefone: [phone, phone2].filter(Boolean).join(' · '),
     email: est.email ?? '',
     inscricoes,
+    simplesNacional,
+    mei,
+    suframa,
+    fontes: Array.isArray(data._fontes) ? data._fontes : [],
   }
+}
+
+/** Renders a tax-regime flag like "Optante (desde 01/01/2018)" / "Não optante". */
+function formatRegime(optante, desde) {
+  if (optante == null) return ''
+  if (!optante) return 'Não optante'
+  const since = formatDate(desde)
+  return since ? `Optante (desde ${since})` : 'Optante'
+}
+
+/** Some base sources expose Simples/MEI as the strings "Sim"/"Não". */
+function boolFromSimNao(value) {
+  if (value == null) return null
+  const s = String(value).toLowerCase()
+  if (s === 'sim' || s === 'true') return true
+  if (s === 'não' || s === 'nao' || s === 'false') return false
+  return null
 }
 
 /** Maps a situacao_cadastral string to a colour theme for the badge. */
