@@ -16,3 +16,7 @@ yarn-error.log*
 !.vscode/extensions.json
 .idea
 .DS_Store
+
+# Artefatos locais de preview (não versionar)
+.screenshots/
+.shots.mjs
