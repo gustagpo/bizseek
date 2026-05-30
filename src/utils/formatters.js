@@ -4,9 +4,9 @@
 
 const onlyDigits = (value) => String(value ?? '').replace(/\D/g, '')
 
-/** 00000000000000 -> 00.000.000/0000-00 */
+/** 00000000000000 -> 00.000.000/0000-00 (only when it really is a 14-digit CNPJ) */
 export function formatCnpj(value) {
-  const digits = onlyDigits(value).padStart(14, '0').slice(0, 14)
+  const digits = onlyDigits(value)
   if (digits.length !== 14) return String(value ?? '')
   return digits.replace(
     /^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/,

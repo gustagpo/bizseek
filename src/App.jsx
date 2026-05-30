@@ -11,16 +11,7 @@ import {
   LayersIcon,
 } from './components/Icons'
 import { maskCnpj, isValidCnpj, countFilledFields } from './utils/formatters'
-
-const API_BASE = 'https://publica.cnpj.ws/cnpj'
-
-// Friendly messages per HTTP status returned by the public API.
-const STATUS_MESSAGES = {
-  400: 'CNPJ inválido. Verifique os números digitados.',
-  404: 'CNPJ não encontrado na base da Receita Federal.',
-  429: 'Muitas consultas em pouco tempo. Aguarde alguns segundos e tente novamente.',
-  500: 'O serviço da Receita está instável no momento. Tente novamente em instantes.',
-}
+import { consultarCNPJ } from './services/consolidate'
 
 export default function App() {
   const [cnpj, setCnpj] = useState('')
@@ -62,27 +53,18 @@ export default function App() {
     setData(null)
 
     try {
-      const res = await fetch(`${API_BASE}/${digits}`, {
-        headers: { Accept: 'application/json' },
-      })
-
-      if (!res.ok) {
-        const msg =
-          STATUS_MESSAGES[res.status] ??
-          `Não foi possível consultar (erro ${res.status}).`
-        throw new Error(msg)
-      }
-
-      const json = await res.json()
-      setData(json)
+      const merged = await consultarCNPJ(digits)
+      setData(merged)
       setTab('resumo')
     } catch (err) {
-      if (err.name === 'TypeError') {
+      if (err.allSourcesFailed) {
         setError(
-          'Falha de conexão. Verifique sua internet e tente novamente.',
+          'Nenhuma das fontes públicas respondeu (possível limite de consultas ou indisponibilidade). Aguarde alguns segundos e tente novamente.',
         )
+      } else if (err.name === 'TypeError') {
+        setError('Falha de conexão. Verifique sua internet e tente novamente.')
       } else {
-        setError(err.message)
+        setError(err.message || 'Não foi possível concluir a consulta.')
       }
     } finally {
       setLoading(false)

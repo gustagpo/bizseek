@@ -1,4 +1,5 @@
 import { buildSummary, situacaoTheme } from '../utils/summary'
+import { buildSancoesUrl } from '../services/consolidate'
 import {
   BuildingIcon,
   MapPinIcon,
@@ -7,6 +8,9 @@ import {
   TagIcon,
   HashIcon,
   CalendarIcon,
+  ShieldIcon,
+  DatabaseIcon,
+  ExternalLinkIcon,
 } from './Icons'
 
 function Field({ icon, label, children, full = false }) {
@@ -107,6 +111,28 @@ export default function SummaryCard({ data }) {
           )}
         </Field>
 
+        <Field icon={<TagIcon className="h-4 w-4" />} label="Simples Nacional">
+          {s.simplesNacional}
+        </Field>
+        <Field icon={<TagIcon className="h-4 w-4" />} label="MEI">
+          {s.mei}
+        </Field>
+
+        {s.suframa.length > 0 && (
+          <Field icon={<HashIcon className="h-4 w-4" />} label="SUFRAMA" full>
+            <div className="flex flex-wrap gap-1.5">
+              {s.suframa.map((n, i) => (
+                <span
+                  key={i}
+                  className="rounded-md bg-amber-50 px-2 py-0.5 font-mono text-xs text-amber-700"
+                >
+                  {n}
+                </span>
+              ))}
+            </div>
+          </Field>
+        )}
+
         <Field icon={<TagIcon className="h-4 w-4" />} label="CNAE Principal" full>
           {s.cnae}
         </Field>
@@ -125,6 +151,47 @@ export default function SummaryCard({ data }) {
               ))}
             </ul>
           </Field>
+        )}
+      </div>
+
+      {/* Footer: external checks + sources consulted */}
+      <div className="flex flex-col gap-3 border-t border-slate-100 bg-slate-50/60 px-6 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <a
+          href={buildSancoesUrl(data?.estabelecimento?.cnpj ?? s.cnpj)}
+          target="_blank"
+          rel="noreferrer"
+          className="inline-flex w-fit items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 shadow-sm transition hover:border-indigo-300 hover:text-indigo-700"
+        >
+          <ShieldIcon className="h-4 w-4 text-indigo-500" />
+          Verificar sanções (CEIS/CNEP)
+          <ExternalLinkIcon className="h-3.5 w-3.5 text-slate-400" />
+        </a>
+
+        {s.fontes.length > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="mr-0.5 inline-flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-slate-400">
+              <DatabaseIcon className="h-3.5 w-3.5" />
+              Fontes
+            </span>
+            {s.fontes.map((f) => (
+              <span
+                key={`${f.id}-${f.papel}`}
+                title={f.ok ? 'Respondeu' : 'Indisponível'}
+                className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${
+                  f.ok
+                    ? 'bg-emerald-50 text-emerald-700'
+                    : 'bg-slate-200 text-slate-400 line-through'
+                }`}
+              >
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    f.ok ? 'bg-emerald-500' : 'bg-slate-400'
+                  }`}
+                />
+                {f.label}
+              </span>
+            ))}
+          </div>
         )}
       </div>
     </section>
