@@ -1,4 +1,50 @@
-# BizSeek · Consulta de CNPJ
+# BizSeek · Propostas comerciais & Consulta de CNPJ
+
+Aplicação React com duas ferramentas, alternáveis pela barra superior:
+
+1. **Gerar proposta** — preenche um formulário e baixa um `.docx` de proposta
+   comercial profissional, usando a proposta-modelo da empresa como template.
+2. **Consultar CNPJ** — consulta dados cadastrais pela base pública da Receita
+   Federal (ver seção mais abaixo).
+
+## 🧾 Gerador de propostas
+
+O documento é montado **no próprio navegador** (sem backend) com a biblioteca
+[`docx`](https://docx.js.org) e baixado via `file-saver`. O layout e as
+cláusulas reproduzem a proposta-modelo da empresa (DTEC DIGITAL).
+
+### O que você informa no formulário
+
+| Campo | Formato | Exemplo |
+|-------|---------|---------|
+| **Nome do cliente** | texto (vira o título e a assinatura) | `Valentina Athayde` |
+| Razão social / CNPJ | texto (opcional) | `00.000.000/0000-00` |
+| Contato / Telefone / E-mail | texto | `(21) 9 9628-9125` |
+| Cidade da assinatura | texto | `GOIÂNIA, GO` |
+| Data da proposta | texto por extenso | `19 de junho de 2026` |
+| **Categoria do escopo** | texto (subtítulo) | `POSICIONAMENTO DIGITAL` |
+| **Serviços** (lista) | cada um com título, descrição, entregas (1 por linha) e observação | — |
+| Considerações finais | texto | — |
+| **Tipo de cobrança** | `Mensal` ou `Pagamento único` | — |
+| **Produtos** (tabela) | lista de `produto` + `valor` | `Gestão de Growth` / `R$ 2.500,00` |
+| Observação de investimento | texto | `Tráfego pago à parte…` |
+| Total c/ impostos | texto monetário | `R$ 2.500,00` |
+| Válida p/ assinatura até | data | `20/05/2026` |
+| Condições de pagamento | texto | `02 parcelas de igual valor…` |
+| Documento válido até | data | `10/04/2026` |
+| **Despesas / empresa** (avançado) | valores de diária, km, dados da CONTRATADA | já preenchidos |
+
+> **Valores monetários e datas são texto livre** — digite-os já formatados
+> (`R$ 2.500,00`, `20/05/2026`) exatamente como devem aparecer no documento.
+> Cláusulas legais fixas (pagamento, despesas, LGPD, suporte etc.) já vêm
+> escritas e são reaproveitadas em toda proposta; ajuste apenas o que muda.
+
+As cláusulas fixas e os valores padrão da empresa ficam em
+`src/proposal/template.js`; a montagem do `.docx` em `src/proposal/buildDocx.js`.
+
+---
+
+## 🔎 Consulta de CNPJ
 
 Frontend React moderno para consultar dados cadastrais de empresas pelo CNPJ,
 usando a API pública [`publica.cnpj.ws`](https://publica.cnpj.ws) (fonte:
